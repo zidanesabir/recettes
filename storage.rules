@@ -1,0 +1,52 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Fonction helper pour vérifier l'authentification
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Fonction helper pour vérifier la taille du fichier (max 5MB)
+    function isValidSize() {
+      return request.resource.size < 5 * 1024 * 1024;
+    }
+    
+    // Fonction helper pour vérifier le type de fichier
+    function isImageFile() {
+      return request.resource.contentType.matches('image/.*');
+    }
+    
+    // === Règles pour les images de recettes ===
+    match /recipes/{recipeId}/{allPaths=**} {
+      // Lecture : tout le monde peut voir les images
+      allow read: if true;
+      
+      // Écriture : utilisateur authentifié, fichier valide
+      allow write: if isAuthenticated() 
+                   && isImageFile() 
+                   && isValidSize();
+    }
+    
+    // === Règles pour les avatars utilisateurs ===
+    match /avatars/{userId}/{allPaths=**} {
+      // Lecture : tout le monde peut voir les avatars
+      allow read: if true;
+      
+      // Écriture : propriétaire uniquement, fichier valide
+      allow write: if isAuthenticated() 
+                   && request.auth.uid == userId 
+                   && isImageFile() 
+                   && isValidSize();
+    }
+    
+    // === Règles pour les images de catégories ===
+    match /categories/{categoryId}/{allPaths=**} {
+      // Lecture : tout le monde
+      allow read: if true;
+      
+      // Écriture : admin uniquement (désactivé par défaut)
+      allow write: if false;
+    }
+  }
+}

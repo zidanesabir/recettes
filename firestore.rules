@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Fonction helper pour vérifier si l'utilisateur est authentifié
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Fonction helper pour vérifier si l'utilisateur est propriétaire
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    // === Règles pour les utilisateurs ===
+    match /users/{userId} {
+      // Lecture : utilisateur authentifié peut lire son profil et les profils publics
+      allow read: if isAuthenticated();
+      // Écriture : uniquement son propre profil
+      allow write: if isOwner(userId);
+    }
+    
+    // === Règles pour les recettes ===
+    match /recipes/{recipeId} {
+      // Lecture : tout le monde peut lire les recettes
+      allow read: if true;
+      // Création : utilisateur authentifié
+      allow create: if isAuthenticated() 
+                    && request.resource.data.userId == request.auth.uid;
+      // Mise à jour : propriétaire uniquement
+      allow update: if isAuthenticated() 
+                    && resource.data.userId == request.auth.uid;
+      // Suppression : propriétaire uniquement
+      allow delete: if isAuthenticated() 
+                    && resource.data.userId == request.auth.uid;
+    }
+    
+    // === Règles pour les catégories ===
+    match /categories/{categoryId} {
+      // Lecture : tout le monde
+      allow read: if true;
+      // Écriture : réservé aux admins (à implémenter selon votre logique)
+      allow write: if false;
+    }
+    
+    // === Règles pour les commentaires ===
+    match /comments/{commentId} {
+      // Lecture : tout le monde
+      allow read: if true;
+      // Création : utilisateur authentifié
+      allow create: if isAuthenticated() 
+                    && request.resource.data.userId == request.auth.uid;
+      // Mise à jour : propriétaire uniquement
+      allow update: if isAuthenticated() 
+                    && resource.data.userId == request.auth.uid;
+      // Suppression : propriétaire ou propriétaire de la recette
+      allow delete: if isAuthenticated() 
+                    && resource.data.userId == request.auth.uid;
+    }
+    
+    // === Règles pour les notifications ===
+    match /notifications/{notificationId} {
+      // Lecture : propriétaire uniquement
+      allow read: if isAuthenticated() 
+                  && resource.data.userId == request.auth.uid;
+      // Création : système uniquement (via Cloud Functions)
+      allow create: if isAuthenticated();
+      // Mise à jour : propriétaire uniquement (pour marquer comme lu)
+      allow update: if isAuthenticated() 
+                    && resource.data.userId == request.auth.uid;
+      // Suppression : propriétaire uniquement
+      allow delete: if isAuthenticated() 
+                    && resource.data.userId == request.auth.uid;
+    }
+  }
+}

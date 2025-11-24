@@ -10,6 +10,9 @@ import { ArrowLeft, Upload, Info, Plus, X, Loader2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { recipesAPI, categoriesAPI } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { storage } from "@/config/firebase";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Ingredient {
   name: string;
@@ -25,6 +28,7 @@ interface Instruction {
 const CreateRecipe = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user } = useAuth();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
@@ -295,12 +299,17 @@ const CreateRecipe = () => {
         isPublished: true,
       };
 
-      // Ajouter l'image si elle existe (en base64)
-      if (formData.image) {
+      if (imageFile) {
+        const ext = imageFile.name.split(".").pop() || "jpg";
+        const uid = (user && (user._id || (user as any).id)) || "anonymous";
+        const path = `images/${uid}/${Date.now()}.${ext}`;
+        const storageRef = ref(storage, path);
+        await uploadBytes(storageRef, imageFile);
+        const url = await getDownloadURL(storageRef);
+        recipeData.image = url;
+      } else if (formData.image) {
         recipeData.image = formData.image;
       }
-
-      console.log("Sending recipe data:", recipeData);
 
       const data = await recipesAPI.create(recipeData);
       if (data.success) {

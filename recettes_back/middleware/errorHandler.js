@@ -1,8 +1,9 @@
+
 export const errorHandler = (err, req, res, next) => {
   let error = { ...err };
   error.message = err.message;
 
-  // Log to console for dev
+  // Log error
   console.error(err);
 
   // Mongoose bad ObjectId
@@ -13,13 +14,14 @@ export const errorHandler = (err, req, res, next) => {
 
   // Mongoose duplicate key
   if (err.code === 11000) {
-    const message = 'Cette ressource existe déjà';
+    const field = Object.keys(err.keyPattern)[0];
+    const message = `${field} existe déjà`;
     error = { message, statusCode: 400 };
   }
 
   // Mongoose validation error
   if (err.name === 'ValidationError') {
-    const message = Object.values(err.errors).map((val) => val.message).join(', ');
+    const message = Object.values(err.errors).map(val => val.message).join(', ');
     error = { message, statusCode: 400 };
   }
 

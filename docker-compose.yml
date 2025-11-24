@@ -61,6 +61,7 @@ services:
     build:
       context: ./recettes_back
       dockerfile: Dockerfile
+    image: zidane2002/recettes_back:latest
     container_name: recettes_back
     restart: unless-stopped
     env_file:
@@ -83,7 +84,8 @@ services:
       context: ./recettes_front
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: "http://localhost:5000/api"
+        VITE_API_URL: "/api"
+    image: zidane2002/recettes_front:latest
     container_name: recettes_front
     restart: unless-stopped
     ports:
